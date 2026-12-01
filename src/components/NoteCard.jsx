@@ -2,13 +2,21 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import PinIcon from './PinIcon.jsx';
 import { CloseIcon, DotsIcon, PlusIcon } from './Icons.jsx';
 import { NOTE_COLORS, colorValue, makeId } from '../lib/board';
+import { useDraggable } from '@dnd-kit/core';
+import { CSS } from '@dnd-kit/utilities';
 
 export default function NoteCard({ note, onChange, onDelete }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } =
+    useDraggable({ id: `note:${note.id}` });  
   const rootRef = useRef(null);
   const textRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusItemId, setFocusItemId] = useState(null);
-
+  // dnd-kit needs the note element, and we need it too (for focus and menus).
+  const setRefs = (el) => {
+    setNodeRef(el);
+    rootRef.current = el;
+  };    
   // Close the menu when clicking anywhere else.
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -88,21 +96,29 @@ export default function NoteCard({ note, onChange, onDelete }) {
   const style = {
     left: note.x,
     top: note.y,
-    zIndex: menuOpen ? 9500 : note.z, // keep an open menu above other notes
-    '--note-bg': colorValue(note.color),
+    zIndex: isDragging ? 10000 : menuOpen ? 9500 : note.z, // keep an open menu above other notes
+    transform: CSS.Translate.toString(transform), // follows the pointer while dragging
   };
 
   return (
     <article
-      ref={rootRef}
-      className={`note note--${note.size}`}
+      ref={setRefs}
+      className={`note note--${note.size}${isDragging ? ' is-dragging' : ''}`}
       style={style}
       aria-label={note.title || (note.type === 'todo' ? 'To-do note' : 'Note')}
     >
-      {/* In step 3 this pin becomes the drag handle. */}
-      <span className="note__pin" aria-hidden="true">
+      {/* The pin is the drag handle: only it starts a drag, so typing never moves the note. */}
+      <button
+        ref={setActivatorNodeRef}
+        type="button"
+        className="note__pin"
+        aria-label={`Move ${note.title || 'note'}. Press space, then use the arrow keys.`}
+        title="Drag to move"
+        {...listeners}
+        {...attributes}
+      >
         <PinIcon />
-      </span>
+      </button>
 
       <header className="note__header">
         <input
