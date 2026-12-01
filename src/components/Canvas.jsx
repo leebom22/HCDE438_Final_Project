@@ -11,7 +11,7 @@ import { BOARD_HEIGHT, BOARD_WIDTH, itemWidth, topZ } from '../lib/board';
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max));
 
-export default function Canvas({ board, update, scrollRef, onDeleteNote }) {
+export default function Canvas({ board, update, scrollRef, loading, onDeleteNote }) {
   const boardRef = useRef(null);
 
   // PointerSensor covers mouse, touch and pen. The 4px threshold means a
@@ -60,7 +60,7 @@ export default function Canvas({ board, update, scrollRef, onDeleteNote }) {
   const contentRight = Math.max(0, ...board.notes.map((n) => n.x + itemWidth('note', n))) + 40;
   const contentBottom = Math.max(0, ...board.notes.map((n) => n.y + 260)) + 40;
 
-  const isEmpty = board.notes.length === 0 && board.stickers.length === 0;
+  const isEmpty = !loading && board.notes.length === 0 && board.stickers.length === 0;
 
   return (
     <>
@@ -68,7 +68,7 @@ export default function Canvas({ board, update, scrollRef, onDeleteNote }) {
         <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
           <div
             ref={boardRef}
-            className={`board bg-${board.background}`}
+            className={`board bg-${board.background}${loading ? ' is-loading' : ''}`}
             style={{
               width: Math.max(BOARD_WIDTH, contentRight),
               height: Math.max(BOARD_HEIGHT, contentBottom),

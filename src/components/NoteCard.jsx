@@ -98,6 +98,7 @@ export default function NoteCard({ note, onChange, onDelete }) {
     top: note.y,
     zIndex: isDragging ? 10000 : menuOpen ? 9500 : note.z, // keep an open menu above other notes
     transform: CSS.Translate.toString(transform), // follows the pointer while dragging
+    '--note-bg': colorValue(note.color),
   };
 
   return (

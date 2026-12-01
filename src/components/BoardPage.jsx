@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import Canvas from './Canvas.jsx';
 import Toolbar from './Toolbar.jsx';
 import Toast from './Toast.jsx';
+import SaveStatus from './SaveStatus.jsx';
 import PinIcon from './PinIcon.jsx';
 import { ArrowLeft, ArrowRight } from './Icons.jsx';
 import NotePanel from '../panels/NotePanel.jsx';
 import { useHoliday } from '../hooks/useHoliday';
-import { useLocalBoard } from '../hooks/useLocalBoard';
-import { NOTE_WIDTHS, createNote, itemWidth, makeId, topZ } from '../lib/board';
+import { useAuth } from '../hooks/useAuth.jsx';
+import { useBoard } from '../hooks/useBoard';
+import { NOTE_WIDTHS, createNote, emptyBoard, itemWidth, makeId, topZ } from '../lib/board';
 import { addDays, formatLongDate, todayKey } from '../lib/dates';
 
 const jitter = (range) => Math.round((Math.random() - 0.5) * range);
@@ -16,7 +18,10 @@ const jitter = (range) => Math.round((Math.random() - 0.5) * range);
 export default function BoardPage({ dateKey }) {
   const navigate = useNavigate();
   const holiday = useHoliday(dateKey);
-  const { board, update } = useLocalBoard(dateKey);
+  const { user } = useAuth();
+  const { board: loadedBoard, update, status, errorMessage } = useBoard(user.uid, dateKey);
+  // While a date is loading there is no board yet; show an empty one meanwhile.
+  const board = loadedBoard ?? emptyBoard();
 
   const [openPanel, setOpenPanel] = useState(null); // 'note' | 'sticker' | ... | null
   const [toast, setToast] = useState(null);
@@ -111,11 +116,18 @@ export default function BoardPage({ dateKey }) {
               Back to today
             </button>
           )}
+          <SaveStatus status={status} />
         </div>
       </header>
 
+      {status === 'error' && errorMessage && (
+        <p className="banner" role="alert">
+          {errorMessage}
+        </p>
+      )}
+
       <main className="stage">
-        <Canvas board={board} update={update} scrollRef={scrollRef} onDeleteNote={deleteNote} />
+        <Canvas board={board} update={update} scrollRef={scrollRef} loading={status === 'loading'} onDeleteNote={deleteNote} />
 
         <Toolbar openPanel={openPanel} onToggle={togglePanel} />
 
