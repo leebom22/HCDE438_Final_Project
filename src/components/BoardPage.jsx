@@ -8,18 +8,21 @@ import PinIcon from './PinIcon.jsx';
 import { ArrowLeft, ArrowRight } from './Icons.jsx';
 import NotePanel from '../panels/NotePanel.jsx';
 import StickerPanel from '../panels/StickerPanel.jsx';
+import DatePanel from '../panels/DatePanel.jsx';
+import BackgroundPanel from '../panels/BackgroundPanel.jsx';
+import SettingsPanel from '../panels/SettingsPanel.jsx';
 import { useHoliday } from '../hooks/useHoliday';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { useBoard } from '../hooks/useBoard';
-import { NOTE_WIDTHS, createNote, emptyBoard, itemWidth, makeId, topZ } from '../lib/board';
-import { addDays, formatLongDate, todayKey } from '../lib/dates';
+import { NOTE_WIDTHS, createNote, emptyBoard, itemWidth, loadBoard, makeId, topZ } from '../lib/board';
+import { addDays, formatLongDate, formatShortDate, todayKey } from '../lib/dates';
 
 const jitter = (range) => Math.round((Math.random() - 0.5) * range);
 
 export default function BoardPage({ dateKey }) {
   const navigate = useNavigate();
   const holiday = useHoliday(dateKey);
-  const { user } = useAuth();
+  const { user, connectGoogle, signOutUser } = useAuth();
   const { board: loadedBoard, update, status, errorMessage } = useBoard(user.uid, dateKey);
   // While a date is loading there is no board yet; show an empty one meanwhile.
   const board = loadedBoard ?? emptyBoard();
@@ -104,6 +107,41 @@ export default function BoardPage({ dateKey }) {
     [update, notify]
   );
 
+  // Stretch goal: copy yesterday's unchecked items into a new to-do note.
+  const carryOver = async () => {
+    const yesterdayKey = addDays(dateKey, -1);
+    try {
+      const yesterday = await loadBoard(user.uid, yesterdayKey);
+      const unfinished = yesterday.notes
+        .filter((n) => n.type === 'todo')
+        .flatMap((n) => n.items)
+        .filter((item) => !item.done && item.text.trim());
+      if (unfinished.length === 0) {
+        notify(`Nothing left unchecked on ${formatShortDate(yesterdayKey)}.`);
+        return;
+      }
+      const spot = visibleSpot(NOTE_WIDTHS.m);
+      update((b) => ({
+        ...b,
+        notes: [
+          ...b.notes,
+          createNote('todo', {
+            ...spot,
+            z: topZ(b) + 1,
+            color: 'apricot',
+            title: 'From yesterday',
+            items: unfinished.map((item) => ({ id: makeId(), text: item.text, done: false })),
+          }),
+        ],
+      }));
+      closePanel();
+      notify(`Brought over ${unfinished.length} unfinished ${unfinished.length === 1 ? 'to-do' : 'to-dos'}.`);
+    } catch (err) {
+      console.error(err);
+      notify("Yesterday's board couldn't be opened. Check your connection.");
+    }
+  };
+
   // Delete removes the selected sticker; Escape clears the selection.
   useEffect(() => {
     const onKey = (event) => {
@@ -149,7 +187,9 @@ export default function BoardPage({ dateKey }) {
             <ArrowLeft />
           </button>
           <h1 className="date-title">
-            <time dateTime={dateKey}>{formatLongDate(dateKey)}</time>
+            <button type="button" onClick={() => togglePanel('date')} aria-label="Pick a date">
+              <time dateTime={dateKey}>{formatLongDate(dateKey)}</time>
+            </button>
           </h1>
           <button
             type="button"
@@ -194,6 +234,33 @@ export default function BoardPage({ dateKey }) {
 
         {openPanel === 'note' && <NotePanel onAdd={addNote} onClose={closePanel} />}
         {openPanel === 'sticker' && <StickerPanel onAdd={addSticker} onClose={closePanel} />}
+        {openPanel === 'date' && (
+          <DatePanel
+            dateKey={dateKey}
+            onPick={(key) => {
+              goTo(key);
+              closePanel();
+            }}
+            onClose={closePanel}
+          />
+        )}
+        {openPanel === 'background' && (
+          <BackgroundPanel
+            current={board.background}
+            onPick={(background) => update((b) => ({ ...b, background }))}
+            onClose={closePanel}
+          />
+        )}
+        {openPanel === 'settings' && (
+          <SettingsPanel
+            user={user}
+            onCarryOver={carryOver}
+            connectGoogle={connectGoogle}
+            signOutUser={signOutUser}
+            notify={notify}
+            onClose={closePanel}
+          />
+        )}
 
         <Toast toast={toast} onDismiss={dismissToast} />
       </main>
