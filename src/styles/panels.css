@@ -1,0 +1,369 @@
+/* Popover above the toolbar on desktop, bottom sheet on phones. */
+
+.sheet-backdrop {
+  display: none;
+}
+
+.panel {
+  position: absolute;
+  left: 50%;
+  bottom: 118px;
+  translate: -50% 0;
+  z-index: 20000;
+  width: min(380px, calc(100% - 40px));
+  max-height: calc(100% - 150px);
+  overflow: auto;
+  padding: 6px 18px 18px;
+  background: var(--paper);
+  border-radius: 20px;
+  box-shadow:
+    0 1px 2px rgba(35, 30, 25, 0.12),
+    0 24px 50px -16px rgba(35, 30, 25, 0.45);
+  animation: panel-pop 0.16s ease-out;
+}
+
+.panel:focus {
+  outline: none;
+}
+
+.panel--wide {
+  width: min(540px, calc(100% - 40px));
+}
+
+@keyframes panel-pop {
+  from {
+    opacity: 0;
+    translate: -50% 10px;
+  }
+}
+
+.panel__grabber {
+  display: none;
+}
+
+.panel__header {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -18px 10px;
+  padding: 10px 12px 8px 18px;
+  background: var(--paper);
+}
+
+.panel__header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.panel-note {
+  margin: 0 0 12px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+/* date */
+
+.field {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.field input[type='date'] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* new note */
+
+.note-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.note-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+}
+
+.note-choice:hover {
+  border-color: rgba(35, 38, 45, 0.35);
+}
+
+.note-choice__preview {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  align-items: center;
+  gap: 6px 6px;
+  width: 100%;
+  height: 72px;
+  margin-bottom: 8px;
+  padding: 12px 10px;
+  background: var(--note-bg);
+  border-radius: 2px 2px 8px 2px;
+  box-shadow: 0 6px 10px -6px rgba(60, 40, 20, 0.5);
+}
+
+.note-choice__preview--free {
+  display: block;
+  font-family: var(--font-hand);
+  font-size: 1rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.mini-check {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+}
+
+.mini-check.is-done {
+  background: var(--ink);
+}
+
+.mini-line {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(35, 38, 45, 0.6);
+}
+
+.mini-line--short {
+  width: 60%;
+}
+
+.note-choice__name {
+  font-weight: 700;
+}
+
+.note-choice__hint {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+/* stickers */
+
+.quick-stickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.quick-sticker {
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(35, 38, 45, 0.05);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.quick-sticker:hover {
+  background: rgba(35, 38, 45, 0.12);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink-soft);
+}
+
+.search:focus-within {
+  border-color: var(--focus);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+}
+
+.giphy-results {
+  min-height: 120px;
+}
+
+.giphy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.15s;
+}
+
+.giphy-grid.is-stale {
+  opacity: 0.5;
+}
+
+.giphy-grid button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 6px;
+  border: 0;
+  border-radius: 10px;
+  background:
+    repeating-conic-gradient(#f1f1ef 0 25%, #fafaf8 0 50%) 0 0 / 14px 14px;
+}
+
+.giphy-grid button:hover {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.giphy-grid img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.giphy-credit {
+  margin: 12px 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-align: right;
+}
+
+/* backgrounds */
+
+.bg-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.bg-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.bg-tile__swatch {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  border: 4px solid var(--frame);
+}
+
+.bg-tile.is-active .bg-tile__swatch {
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink);
+}
+
+/* settings */
+
+.settings-section + .settings-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.settings-section h3 {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+}
+
+.tips {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+
+.tips li + li {
+  margin-top: 4px;
+}
+
+/* ---------- bottom sheet on phones ---------- */
+
+@media (max-width: 760px) {
+  .sheet-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 19999;
+    background: rgba(25, 22, 18, 0.35);
+    animation: fade-in 0.15s ease-out;
+  }
+
+  .panel,
+  .panel--wide {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    translate: none;
+    width: 100%;
+    max-height: 75dvh;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .panel__grabber {
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: 4px auto 0;
+    border-radius: 3px;
+    background: rgba(35, 38, 45, 0.2);
+  }
+
+  .giphy-grid {
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

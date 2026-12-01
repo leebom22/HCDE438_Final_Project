@@ -1,0 +1,128 @@
+import { useCallback, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Canvas from './Canvas.jsx';
+import Toolbar from './Toolbar.jsx';
+import Toast from './Toast.jsx';
+import PinIcon from './PinIcon.jsx';
+import { ArrowLeft, ArrowRight } from './Icons.jsx';
+import NotePanel from '../panels/NotePanel.jsx';
+import { useHoliday } from '../hooks/useHoliday';
+import { useLocalBoard } from '../hooks/useLocalBoard';
+import { NOTE_WIDTHS, createNote, itemWidth, makeId, topZ } from '../lib/board';
+import { addDays, formatLongDate, todayKey } from '../lib/dates';
+
+const jitter = (range) => Math.round((Math.random() - 0.5) * range);
+
+export default function BoardPage({ dateKey }) {
+  const navigate = useNavigate();
+  const holiday = useHoliday(dateKey);
+  const { board, update } = useLocalBoard(dateKey);
+
+  const [openPanel, setOpenPanel] = useState(null); // 'note' | 'sticker' | ... | null
+  const [toast, setToast] = useState(null);
+  const scrollRef = useRef(null);
+
+  const isToday = dateKey === todayKey();
+
+  const notify = useCallback((message, action) => setToast({ id: makeId(), message, action }), []);
+  const dismissToast = useCallback(() => setToast(null), []);
+  const closePanel = useCallback(() => setOpenPanel(null), []);
+  const togglePanel = (id) => setOpenPanel((current) => (current === id ? null : id));
+
+  const goTo = (key) => {
+    setToast(null); // an "Undo" must never apply to a different day
+    navigate(`/board/${key}`);
+  };
+
+  // Place new things in an empty area of the part of the board that is
+  // visible right now; if there is no free space, drop them in the middle.
+  const visibleSpot = (width, height = 190) => {
+    const el = scrollRef.current;
+    if (!el) return { x: 80, y: 80 };
+    const left = el.scrollLeft;
+    const top = el.scrollTop;
+    const taken = [
+      ...board.notes.map((n) => ({ x: n.x, y: n.y, w: itemWidth('note', n), h: 200 })),
+      ...board.stickers.map((s) => ({ x: s.x, y: s.y, w: s.w, h: s.w })),
+    ];
+    const overlaps = (x, y) =>
+      taken.some((r) => x < r.x + r.w + 12 && x + width + 12 > r.x && y < r.y + r.h + 12 && y + height + 12 > r.y);
+
+    const STEP = 30;
+    // leave room for the pin at the top and the toolbar at the bottom
+    for (let y = top + 36; y + height <= top + el.clientHeight - 100; y += STEP) {
+      for (let x = left + 28; x + width <= left + el.clientWidth - 20; x += STEP) {
+        if (!overlaps(x, y)) return { x: Math.round(x), y: Math.round(y) };
+      }
+    }
+    const x = left + el.clientWidth / 2 - width / 2 + jitter(80);
+    const y = top + el.clientHeight / 2 - height / 2 - 40 + jitter(60);
+    return { x: Math.max(16, Math.round(x)), y: Math.max(16, Math.round(y)) };
+  };
+
+  const addNote = (type, color) => {
+    const spot = visibleSpot(NOTE_WIDTHS.m);
+    update((b) => ({ ...b, notes: [...b.notes, createNote(type, { ...spot, color, z: topZ(b) + 1 })] }));
+    closePanel();
+  };
+
+  const deleteNote = (note) => {
+    update((b) => ({ ...b, notes: b.notes.filter((n) => n.id !== note.id) }));
+    notify('Note removed.', {
+      label: 'Undo',
+      run: () => update((b) => ({ ...b, notes: [...b.notes, note] })),
+    });
+  };
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand" aria-hidden="true">
+          <PinIcon className="brand__pin" />
+          <span>Daily Corkboard</span>
+        </div>
+
+        <nav className="date-nav" aria-label="Change date">
+          <button
+            type="button"
+            className="round-btn"
+            aria-label={`Previous day, ${formatLongDate(addDays(dateKey, -1))}`}
+            onClick={() => goTo(addDays(dateKey, -1))}
+          >
+            <ArrowLeft />
+          </button>
+          <h1 className="date-title">
+            <time dateTime={dateKey}>{formatLongDate(dateKey)}</time>
+          </h1>
+          <button
+            type="button"
+            className="round-btn"
+            aria-label={`Next day, ${formatLongDate(addDays(dateKey, 1))}`}
+            onClick={() => goTo(addDays(dateKey, 1))}
+          >
+            <ArrowRight />
+          </button>
+          {holiday && <p className="holiday-tag">{holiday}</p>}
+        </nav>
+
+        <div className="topbar__end">
+          {!isToday && (
+            <button type="button" className="chip chip--today" onClick={() => goTo(todayKey())}>
+              Back to today
+            </button>
+          )}
+        </div>
+      </header>
+
+      <main className="stage">
+        <Canvas board={board} update={update} scrollRef={scrollRef} onDeleteNote={deleteNote} />
+
+        <Toolbar openPanel={openPanel} onToggle={togglePanel} />
+
+        {openPanel === 'note' && <NotePanel onAdd={addNote} onClose={closePanel} />}
+
+        <Toast toast={toast} onDismiss={dismissToast} />
+      </main>
+    </div>
+  );
+}
