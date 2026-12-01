@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Canvas from './Canvas.jsx';
 import Toolbar from './Toolbar.jsx';
@@ -7,6 +7,7 @@ import SaveStatus from './SaveStatus.jsx';
 import PinIcon from './PinIcon.jsx';
 import { ArrowLeft, ArrowRight } from './Icons.jsx';
 import NotePanel from '../panels/NotePanel.jsx';
+import StickerPanel from '../panels/StickerPanel.jsx';
 import { useHoliday } from '../hooks/useHoliday';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { useBoard } from '../hooks/useBoard';
@@ -24,6 +25,7 @@ export default function BoardPage({ dateKey }) {
   const board = loadedBoard ?? emptyBoard();
 
   const [openPanel, setOpenPanel] = useState(null); // 'note' | 'sticker' | ... | null
+  const [selectedStickerId, setSelectedStickerId] = useState(null);
   const [toast, setToast] = useState(null);
   const scrollRef = useRef(null);
 
@@ -35,6 +37,7 @@ export default function BoardPage({ dateKey }) {
   const togglePanel = (id) => setOpenPanel((current) => (current === id ? null : id));
 
   const goTo = (key) => {
+    setSelectedStickerId(null);
     setToast(null); // an "Undo" must never apply to a different day
     navigate(`/board/${key}`);
   };
@@ -70,6 +73,55 @@ export default function BoardPage({ dateKey }) {
     update((b) => ({ ...b, notes: [...b.notes, createNote(type, { ...spot, color, z: topZ(b) + 1 })] }));
     closePanel();
   };
+
+  const addSticker = (data) => {
+    const w = data.kind === 'emoji' ? 72 : 120;
+    const spot = visibleSpot(w, w);
+    const sticker = {
+      id: makeId(),
+      kind: data.kind, // 'emoji' | 'giphy'
+      emoji: data.emoji ?? null,
+      giphyId: data.giphyId ?? null,
+      url: data.url ?? null,
+      title: data.title ?? data.emoji ?? 'Sticker',
+      w,
+      ...spot,
+    };
+    update((b) => ({ ...b, stickers: [...b.stickers, { ...sticker, z: topZ(b) + 1 }] }));
+    setSelectedStickerId(sticker.id); // show its resize/remove controls right away
+    closePanel();
+  };
+
+  const deleteSticker = useCallback(
+    (sticker) => {
+      update((b) => ({ ...b, stickers: b.stickers.filter((s) => s.id !== sticker.id) }));
+      setSelectedStickerId(null);
+      notify('Sticker removed.', {
+        label: 'Undo',
+        run: () => update((b) => ({ ...b, stickers: [...b.stickers, sticker] })),
+      });
+    },
+    [update, notify]
+  );
+
+  // Delete removes the selected sticker; Escape clears the selection.
+  useEffect(() => {
+    const onKey = (event) => {
+      const typing = event.target.closest?.('input, textarea, [contenteditable="true"]');
+      if (typing || !selectedStickerId || !loadedBoard) return;
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        const sticker = loadedBoard.stickers.find((s) => s.id === selectedStickerId);
+        if (sticker) {
+          event.preventDefault();
+          deleteSticker(sticker);
+        }
+      } else if (event.key === 'Escape') {
+        setSelectedStickerId(null);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selectedStickerId, loadedBoard, deleteSticker]);
 
   const deleteNote = (note) => {
     update((b) => ({ ...b, notes: b.notes.filter((n) => n.id !== note.id) }));
@@ -127,11 +179,21 @@ export default function BoardPage({ dateKey }) {
       )}
 
       <main className="stage">
-        <Canvas board={board} update={update} scrollRef={scrollRef} loading={status === 'loading'} onDeleteNote={deleteNote} />
+        <Canvas
+          board={board}
+          update={update}
+          scrollRef={scrollRef}
+          loading={status === 'loading'}
+          selectedStickerId={selectedStickerId}
+          setSelectedStickerId={setSelectedStickerId}
+          onDeleteNote={deleteNote}
+          onDeleteSticker={deleteSticker}
+        />
 
         <Toolbar openPanel={openPanel} onToggle={togglePanel} />
 
         {openPanel === 'note' && <NotePanel onAdd={addNote} onClose={closePanel} />}
+        {openPanel === 'sticker' && <StickerPanel onAdd={addSticker} onClose={closePanel} />}
 
         <Toast toast={toast} onDismiss={dismissToast} />
       </main>

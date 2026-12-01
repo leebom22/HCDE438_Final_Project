@@ -586,6 +586,10 @@
   background: rgba(255, 255, 255, 0.15);
 }
 
+.sticker__controls--below {
+  top: calc(100% + 10px);
+}
+
 /* ---------- floating toolbar ---------- */
 
 .toolbar-wrap {
